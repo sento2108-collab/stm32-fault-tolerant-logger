@@ -1,0 +1,8 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "test", "type": "shell", "command": "make test", "group": "test" },
+    { "label": "firmware", "type": "shell", "command": "make firmware", "group": { "kind": "build", "isDefault": true }, "problemMatcher": ["$gcc"] },
+    { "label": "sim", "type": "shell", "command": "make sim", "isBackground": true }
+  ]
+}

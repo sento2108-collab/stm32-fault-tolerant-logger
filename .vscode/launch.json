@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug STM32F103 (OpenOCD + ST-Link)",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "openocd",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/build/stm32/logger.elf",
+      "configFiles": ["interface/stlink.cfg", "target/stm32f1x.cfg"],
+      "runToEntryPoint": "main",
+      "rtos": "FreeRTOS",
+      "preLaunchTask": "firmware"
+    }
+  ]
+}

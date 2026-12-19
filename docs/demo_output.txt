@@ -1,0 +1,79 @@
+   [board] created blank 4 MB flash image /tmp/flash.bin
+   [board] STM32F103 logger simulator, UART on /dev/ttys00X (type 'help')
+   [board] ---- boot #1, reset cause POWER_ON ----
+
+== 1. Boot, sync clock, sample every second ==
+   [mcu    0.000] [boot] reset cause=0 boot#1
+   [mcu    0.000] [monitor] IWDG started, timeout 2000 ms
+   [mcu    0.004] [storage] mounted: 0 records, next seq 1, interval 10 s, torn slots skipped 0
+   [mcu    0.020] [storage] #1  T=25.94 C  RH=64.93 %
+   {'protocol': 1, 'fw': '1.0'}
+   [mcu    1.020] [storage] #2  T=26.06 C  RH=64.81 %
+   [mcu    2.020] [storage] #3  T=26.14 C  RH=64.60 %
+   [mcu    3.020] [storage] #4  T=26.18 C  RH=64.29 %
+   [mcu    4.020] [storage] #5  T=26.30 C  RH=64.16 %
+   reset_cause=POWER_ON, boot_count=1, records=5, temp_c=26.3, rh_pct=64.16
+
+== 2. Garbage + corrupted frames on the UART ==
+   [mcu    4.429] [cli] bad frame (LEN) -> NACK
+   [mcu    4.429] [cli] bad frame (CRC) -> NACK
+   protocol_errors=2, reset_cause=POWER_ON
+
+== 3. Sensor returns bad CRC twice -> retried, never stored ==
+   [inject] sht-crc 2
+   [board] next 2 SHT31 readings get a bad CRC
+   [mcu    6.020] [storage] #6  T=26.43 C  RH=63.64 %
+   [mcu    7.020] [storage] #7  T=26.49 C  RH=63.38 %
+   sensor_crc_errors=2, records=7
+
+== 4. SHT31 holds SDA low -> 9-clock bus recovery ==
+   [inject] sda-stuck 5
+   [board] SHT31 now holds SDA low (5 clocks)
+   [mcu    8.001] [sensor] I2C error -4 -> bus recovered with 5 clocks
+   [mcu    8.020] [storage] #8  T=26.63 C  RH=63.27 %
+   [mcu    9.020] [storage] #9  T=26.62 C  RH=62.87 %
+   bus_recoveries=1, sensor_errors=1, records=9
+
+== 5. Brown-out in the middle of a flash page program ==
+   [inject] cut-write
+   [board] armed: power cut during next page program
+   [flash] *** POWER CUT during page program @0x002090 (8/16 bytes) ***
+   [board] ---- boot #2, reset cause POWER_ON ----
+   [mcu    0.000] [boot] reset cause=0 boot#1
+   [mcu    0.000] [monitor] IWDG started, timeout 2000 ms
+   [mcu    0.007] [storage] mounted: 9 records, next seq 10, interval 1 s, torn slots skipped 1
+   [mcu    0.020] [storage] #10  T=26.72 C  RH=62.58 %
+   [mcu    1.020] [storage] #11  T=26.81 C  RH=62.36 %
+   [mcu    2.020] [storage] #12  T=26.90 C  RH=62.16 %
+   [mcu    3.020] [storage] #13  T=27.04 C  RH=62.04 %
+   reset_cause=POWER_ON, boot_count=1, records=13, torn_records_skipped=1
+   log intact: 13 records, seq 1..13, strictly increasing: True
+
+== 6. SensorTask deadlocks -> supervisor stops feeding IWDG ==
+   [mcu    4.018] [sensor] FORCE_WDG_TEST: blocking forever on a semaphore
+   [mcu    4.020] [storage] #14  T=27.10 C  RH=61.77 %
+   [mcu    5.750] [monitor] SensorTask missed its heartbeat -> no more IWDG refresh, reset in <= 2000 ms
+   [mcu] *** IWDG timeout -> hardware reset ***
+   [board] ---- boot #3, reset cause IWDG ----
+   [mcu    0.001] [boot] reset cause=3 boot#2
+   [mcu    0.001] [monitor] IWDG started, timeout 2000 ms
+   [mcu    0.006] [storage] mounted: 14 records, next seq 15, interval 1 s, torn slots skipped 1
+   [mcu    0.020] [storage] #15  T=27.38 C  RH=60.95 %
+   reset_cause=IWDG, boot_count=2
+   fault record: WATCHDOG culprit=SensorTask at uptime 5 s
+
+== 7. HardFault (bad memory access) -> registers saved in .noinit ==
+   [mcu] *** HardFault (signal) -> fault record saved, system reset ***
+   [board] ---- boot #4, reset cause SOFTWARE ----
+   [mcu    0.001] [boot] reset cause=2 boot#3
+   [mcu    0.001] [monitor] IWDG started, timeout 2000 ms
+   [mcu    0.005] [storage] mounted: 15 records, next seq 16, interval 1 s, torn slots skipped 1
+   [mcu    0.020] [storage] #16  T=27.38 C  RH=60.77 %
+   [mcu    1.020] [storage] #17  T=27.45 C  RH=60.51 %
+   fault record: HARDFAULT PC=0x02285E78 CFSR=0x00008200 BFAR=0x00000010 reset_cause=SOFTWARE
+
+== 8. Data survived all of it ==
+   [mcu    2.020] [storage] #18  T=27.58 C  RH=60.38 %
+   [mcu    3.020] [storage] #19  T=27.62 C  RH=60.07 %
+   boot_count=3, records=19, next_seq=20, interval_s=1
+   [board] bye
