@@ -6,3 +6,4 @@ __pycache__/
 *.bin.sim
 sim_flash.bin
 .DS_Store
+.cache/
