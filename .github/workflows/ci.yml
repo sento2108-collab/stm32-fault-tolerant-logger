@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  host:
+    name: Unit + simulator tests (Linux, ASan/UBSan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build python3-serial python3-pytest
+      - name: Unit tests
+        run: |
+          cmake --preset host
+          cmake --build --preset host
+          ctest --preset host
+      - name: End-to-end simulator tests
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: cd tests/integration && python3 -m pytest -v
+
+  firmware:
+    name: STM32F103 firmware build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Build
+        run: |
+          cmake --preset stm32
+          cmake --build --preset stm32
+      - name: Upload image
+        uses: actions/upload-artifact@v4
+        with:
+          name: logger-firmware
+          path: |
+            build/stm32/logger.elf
+            build/stm32/logger.bin
+            build/stm32/logger.hex
+            build/stm32/logger.map
+            build/stm32/logger.size.txt
