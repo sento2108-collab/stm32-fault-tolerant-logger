@@ -44,7 +44,7 @@ static void test_full_buffer_counts_overflow(void)
 
 static void test_wraps_around_storage_end(void)
 {
-    uint8_t tmp[12];
+    uint8_t tmp[12] = { 0 };
     uint8_t out[10];
     const uint8_t in[10] = { 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 };
     rb_write(&rb, tmp, 12);
