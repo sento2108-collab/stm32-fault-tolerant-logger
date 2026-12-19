@@ -1,0 +1,8 @@
+build/
+compile_commands.json
+__pycache__/
+*.pyc
+.pytest_cache/
+*.bin.sim
+sim_flash.bin
+.DS_Store

@@ -1,0 +1,9 @@
+FreeRTOS-Kernel V11.1.0 (subset), https://github.com/FreeRTOS/FreeRTOS-Kernel/releases/tag/V11.1.0
+Source tarball SHA-256: 0e21928b3bcc4f9bcaf7333fb1c8c0299d97e2ec9e13e3faa2c5a7ac8a3bc573
+Kept: kernel sources, include/, portable/GCC/ARM_CM3, portable/ThirdParty/GCC/Posix. Unmodified.
+
+Local patch (simulator only, not compiled into the STM32 image):
+  portable/ThirdParty/GCC/Posix/port.c, prvTimerTickHandler(): the tick thread
+  sleeps until an absolute deadline instead of usleep(tick) per iteration.
+  Upstream behaviour made simulated time run ~27 % slower than wall-clock on
+  macOS at configTICK_RATE_HZ = 1000.
